@@ -14,12 +14,21 @@ const repoRoot = fileURLToPath(new URL('.', import.meta.url));
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 mkdirSync(outputDir, { recursive: true });
-cpSync(join(repoRoot, 'game'), join(outputDir, 'game'), { recursive: true });
-if (existsSync(join(repoRoot, 'screenshots'))) {
-  cpSync(join(repoRoot, 'screenshots'), join(outputDir, 'screenshots'), {
-    recursive: true,
-  });
+
+// Fail before copying anything if the playable game or its screenshots
+// are missing: a dossier built from a partial tree would look complete
+// to the caps check while handing the judges nothing to play.
+for (const required of ['game/index.html', 'screenshots']) {
+  if (!existsSync(join(repoRoot, required))) {
+    console.error(`main.ts: required entry file missing: ${required}`);
+    process.exit(1);
+  }
 }
+
+cpSync(join(repoRoot, 'game'), join(outputDir, 'game'), { recursive: true });
+cpSync(join(repoRoot, 'screenshots'), join(outputDir, 'screenshots'), {
+  recursive: true,
+});
 
 const caps = {
   text_max_bytes: 163840,
